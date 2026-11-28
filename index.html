@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Rotor compass -- click to point</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1.5rem; background: #0b0f13; color: #eceff1;
+    font: 16px/1.4 system-ui, sans-serif; padding: 2rem 1rem; }
+  h1 { font-size: 1.1rem; font-weight: 600; margin: 0; color: #9aa7b0; }
+  #compass { width: min(90vw, 520px); }
+  p { max-width: 520px; text-align: center; color: #9aa7b0; font-size: 0.9rem; }
+  button { background: #1b232b; color: #eceff1; border: 1px solid #2a333b; border-radius: 6px;
+    padding: 0.4rem 0.9rem; cursor: pointer; font: inherit; }
+  button:hover { background: #242e37; }
+</style>
+</head>
+<body>
+  <h1>Double-click anywhere on the dial to point the beam</h1>
+  <div id="compass"></div>
+  <p>
+    Green wedge = current heading. Click (or double-click) sets a red target
+    wedge and calls <code>onPick(bearing)</code> -- in this demo that's wired
+    to a fake "rotor" that slews toward the target at a fixed rate, just to
+    show the target wedge clearing once the heading catches up. Replace
+    <code>onPick</code>/<code>getBearing</code> with real calls to your own
+    rotor's API.
+  </p>
+  <button id="stop">Stop / clear target</button>
+
+<script type="module">
+import { createCompass } from "./compass.js";
+
+let bearing = 0;
+let target = null;
+
+const compass = createCompass(document.getElementById("compass"), {
+  getBearing: () => bearing,
+  getTarget: () => target,
+  onPick: (deg) => { target = deg; },
+});
+
+document.getElementById("stop").onclick = () => { target = null; compass.render(); };
+
+// Fake rotor: slew 2deg per tick toward the target, shortest way around the
+// circle, then clear the target wedge once close enough. A real integration
+// would instead poll (or subscribe to) your rotor's actual position here.
+setInterval(() => {
+  if (target != null) {
+    let diff = ((target - bearing + 540) % 360) - 180; // shortest signed distance
+    bearing = (bearing + Math.sign(diff) * Math.min(2, Math.abs(diff)) + 360) % 360;
+    if (Math.abs(diff) < 2) target = null;
+  }
+  compass.render();
+}, 50);
+</script>
+</body>
+</html>
